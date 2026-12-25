@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Merry Xmas Na Yêu (Smart Optimized)</title>
+    <title>Merry Xmas Vàng Yêu (Smart Optimized)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Pinyon+Script&display=swap"
@@ -776,18 +776,29 @@
         function loadPolaroidTextures() {
             const imgLoader = new THREE.ImageLoader(); imgLoader.crossOrigin = 'anonymous';
             const cacheBuster = Date.now();
+            const S = isMobile ? 3 : 4; // độ nét của khung ảnh
             for (let i = 1; i <= TOTAL_PHOTOS; i++) {
-                const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 300; const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#fdfdfd'; ctx.fillRect(0, 0, 256, 300); ctx.fillStyle = '#eee'; ctx.fillRect(15, 15, 226, 226);
-                const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; polaroidTextures.push(texture);
-                const path = `./images/${i}.jpg?v=${cacheBuster}`;
-                imgLoader.load(path, (image) => {
-                    ctx.fillStyle = '#fdfdfd'; ctx.fillRect(0, 0, 256, 300); ctx.drawImage(image, 15, 15, 226, 226);
-                    ctx.fillStyle = '#111'; ctx.font = '24px Pinyon Script'; ctx.textAlign = 'center'; ctx.fillText(`Moment ${i}`, 128, 275);
+                const canvas = document.createElement('canvas'); canvas.width = 256 * S; canvas.height = 300 * S;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(S, S); ctx.imageSmoothingQuality = 'high';
+                const drawFrame = () => { ctx.fillStyle = '#fdfdfd'; ctx.fillRect(0, 0, 256, 300); };
+                drawFrame();
+                const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+                texture.anisotropy = 8; polaroidTextures.push(texture);
+
+                imgLoader.load(`./images/${i}.jpg?v=${cacheBuster}`, (image) => {
+                    drawFrame();
+                    // Giữ đúng tỉ lệ, hiện trọn ảnh, không cắt
+                    const r = Math.min(226 / image.width, 226 / image.height);
+                    const w = image.width * r, h = image.height * r;
+                    ctx.drawImage(image, (256 - w) / 2, 15 + (226 - h) / 2, w, h);
+                    ctx.fillStyle = '#111'; ctx.font = '24px Pinyon Script'; ctx.textAlign = 'center';
+                    ctx.fillText(`Moment ${i}`, 128, 275);
                     texture.needsUpdate = true;
                 }, undefined, () => {
-                    ctx.fillStyle = '#fdfdfd'; ctx.fillRect(0, 0, 256, 300); ctx.fillStyle = '#ffeebb'; ctx.fillRect(15, 15, 226, 226);
-                    ctx.fillStyle = '#800000'; ctx.font = 'bold 20px Cinzel'; ctx.textAlign = 'center'; ctx.fillText('NO IMAGE', 128, 120);
+                    drawFrame();
+                    ctx.fillStyle = '#800000'; ctx.font = 'bold 20px Cinzel'; ctx.textAlign = 'center';
+                    ctx.fillText('NO IMAGE', 128, 120);
                     texture.needsUpdate = true;
                 });
             }
